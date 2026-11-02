@@ -39,6 +39,8 @@ node_flag_dependencies() {
   parse_install_options --repo-dir='/tmp/projects with spaces' || return 1
   [[ "$SCM_REPO_DIR" == '/tmp/projects with spaces' ]] || return 1
   if parse_install_options --repo-dir=; then return 1; fi
+  parse_install_options --with-opencode --no-opencode --with-opencode || return 1
+  [[ "$INSTALL_OPENCODE:$INSTALL_NODE" == 1:0 ]] || return 1
 }
 
 unique_backups() {
@@ -60,14 +62,16 @@ unique_backups() {
 
 linux_installers() {
   local platform
-  for platform in ubuntu kali arch; do
+  for platform in ubuntu kali arch alpine; do
     (
       source "$DOTFILES_DIR/installers/$platform.sh"
       INSTALL_DOCKER=1
       sudo() { printf '%s\n' "$*" >> "$test_dir/$platform.commands"; }
       apt-cache() { [[ "$2" != fd-find ]]; }
-      has() { [[ "$1" == starship ]]; }
+      apk() { [[ "$3" == fd ]] || printf '%s\n' "$3"; }
+      has() { [[ "$1" == starship || "$1" == sudo ]]; }
       install_go_yq_binary() { :; }
+      install_starship_binary() { :; }
       getent() { printf '%s:x:1000:1000::/home/user:/bin/bash\n' "$(id -un)"; }
       install_packages
       install_optional_packages
@@ -75,12 +79,26 @@ linux_installers() {
       grep -Fq "usermod --shell $(command -v zsh) $(id -un)" "$test_dir/$platform.commands"
     ) || return 1
   done
-  cmp "$test_dir/ubuntu.commands" "$test_dir/kali.commands"
+  cmp "$test_dir/ubuntu.commands" "$test_dir/kali.commands" || return 1
+  grep -Fxq 'apk add less' "$test_dir/alpine.commands" && return 1
+  grep -q '^apk add .* less ' "$test_dir/alpine.commands" || return 1
+  grep -Fxq 'apk add yq-go' "$test_dir/alpine.commands" || return 1
+  ! grep -Fxq 'apk add fd' "$test_dir/alpine.commands"
+}
+
+install_entry_points() {
+  local status=0
+  bash "$DOTFILES_DIR/install.sh" --with-docker >/dev/null || status=$?
+  [[ "$status" == 2 ]] || return 1
+  bash "$DOTFILES_DIR/install-extras.sh" --help | grep -q -- '--with-opencode' || return 1
+  status=0
+  sh "$DOTFILES_DIR/install.sh" 2>/dev/null || status=$?
+  [[ "$status" == 1 ]]
 }
 
 fzf_menus() {
   # Load the real menus without executing package installation.
-  eval "$(sed -n '/^select_node_package_managers()/,/^source .*developer-tools.sh/p' "$DOTFILES_DIR/install.sh")"
+  eval "$(sed -n '/^select_node_package_managers()/,/^source .*developer-tools.sh/p' "$DOTFILES_DIR/install-extras.sh")"
   INSTALL_NODE=0 INSTALL_PNPM=0
   fzf() {
     local arg
@@ -97,7 +115,7 @@ fzf_menus() {
 }
 
 fzf_menu_errors() {
-  eval "$(sed -n '/^select_node_package_managers()/,/^source .*developer-tools.sh/p' "$DOTFILES_DIR/install.sh")"
+  eval "$(sed -n '/^select_node_package_managers()/,/^source .*developer-tools.sh/p' "$DOTFILES_DIR/install-extras.sh")"
   fzf() { cat >/dev/null; return 2; }
   local menu
   for menu in select_optional_tools select_node_package_managers; do
@@ -210,6 +228,7 @@ check node_flag_dependencies
 check unique_backups
 check linux_installers
 check fzf_menus
+check install_entry_points
 check fzf_menu_errors
 check repository_index_setup
 exit "$failures"

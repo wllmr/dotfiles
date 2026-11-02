@@ -3,6 +3,40 @@
 log() { printf '[dotfiles] %s\n' "$*"; }
 has() { command -v "$1" >/dev/null 2>&1; }
 
+require_regular_user() {
+  if [[ "$(id -u)" -eq 0 ]]; then
+    log "Run the installer as a regular user, not root."
+    exit 1
+  fi
+}
+
+# Print the platform installer path for this OS.
+platform_installer() {
+  case "$(uname -s)" in
+    Darwin)
+      printf '%s\n' "$DOTFILES_DIR/installers/macos.sh"
+      ;;
+    Linux)
+      if [[ -f /etc/os-release ]] && grep -Eq '^ID="?kali"?$' /etc/os-release; then
+        printf '%s\n' "$DOTFILES_DIR/installers/kali.sh"
+      elif [[ -f /etc/alpine-release ]]; then
+        printf '%s\n' "$DOTFILES_DIR/installers/alpine.sh"
+      elif [[ -f /etc/arch-release ]]; then
+        printf '%s\n' "$DOTFILES_DIR/installers/arch.sh"
+      elif [[ -f /etc/os-release ]] && grep -Eqi '^(ID|ID_LIKE)=.*(ubuntu|debian)' /etc/os-release; then
+        printf '%s\n' "$DOTFILES_DIR/installers/ubuntu.sh"
+      else
+        log "Unsupported Linux distribution. Supported: Alpine, Arch, Kali, Ubuntu." >&2
+        return 1
+      fi
+      ;;
+    *)
+      log "Unsupported operating system. Supported: Alpine, Arch, Kali, Ubuntu, macOS." >&2
+      return 1
+      ;;
+  esac
+}
+
 link_dotfile() {
   local src="$1" dst="$2"
   if [[ -L "$dst" && "$(readlink "$dst")" == "$src" ]]; then return; fi
@@ -187,6 +221,17 @@ configure_fd() {
     mkdir -p "$HOME/.local/bin"
     ln -sfn "$(command -v fdfind)" "$HOME/.local/bin/fd"
   fi
+}
+
+# Official Starship installer into ~/.local/bin (selects a musl build on Alpine).
+install_starship_binary() {
+  [[ ! -x "$HOME/.local/bin/starship" ]] || return 0
+  mkdir -p "$HOME/.local/bin"
+  local tmp
+  tmp="$(mktemp)"
+  curl -fsSL https://starship.rs/install.sh -o "$tmp"
+  sh "$tmp" -y -b "$HOME/.local/bin"
+  rm -f "$tmp"
 }
 
 # Use Mike Farah's Go-based yq v4 on Debian-based distributions.

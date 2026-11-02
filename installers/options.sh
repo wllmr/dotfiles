@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Parse before installing anything; later flags override earlier selections.
 parse_install_options() {
-  INSTALL_DOCKER=0 INSTALL_CODEX=0 INSTALL_CLAUDE=0 INSTALL_HERDR=0
+  INSTALL_DOCKER=0 INSTALL_CODEX=0 INSTALL_CLAUDE=0 INSTALL_OPENCODE=0 INSTALL_HERDR=0
   INSTALL_NODE=0 INSTALL_PNPM=0 INSTALL_YARN=0 INSTALL_BUN=0
   NODE_VERSION='lts/*'
   SCM_REPO_DIR=''
@@ -29,7 +29,9 @@ parse_install_options() {
       --no-herdr) INSTALL_HERDR=0 ;;
       --with-claude) INSTALL_CLAUDE=1 ;;
       --no-claude) INSTALL_CLAUDE=0 ;;
-      *) log "Unknown option: $flag (see README.md for supported options)"; return 2 ;;
+      --with-opencode) INSTALL_OPENCODE=1 ;;
+      --no-opencode) INSTALL_OPENCODE=0 ;;
+      *) log "Unknown option: $flag (see: bash install-extras.sh --help)"; return 2 ;;
     esac
   done
   if [[ ! "$NODE_VERSION" =~ ^(lts/\*|lts/[a-zA-Z]+|node|stable|[0-9]+(\.[0-9]+){0,2})$ ]]; then
@@ -38,6 +40,6 @@ parse_install_options() {
   fi
   # Codex requires Node even when the standalone Node selection is disabled.
   [[ "$INSTALL_CODEX" != 1 ]] || INSTALL_NODE=1
-  export INSTALL_DOCKER INSTALL_CODEX INSTALL_CLAUDE INSTALL_HERDR INSTALL_NODE NODE_VERSION INSTALL_PNPM INSTALL_YARN INSTALL_BUN
+  export INSTALL_DOCKER INSTALL_CODEX INSTALL_CLAUDE INSTALL_OPENCODE INSTALL_HERDR INSTALL_NODE NODE_VERSION INSTALL_PNPM INSTALL_YARN INSTALL_BUN
   export SCM_REPO_DIR
 }
