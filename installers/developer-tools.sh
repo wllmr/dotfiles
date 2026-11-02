@@ -4,11 +4,15 @@
 install_optional_node() {
   if [[ "$INSTALL_NODE" != 1 && "$INSTALL_CODEX" != 1 ]]; then return; fi
   export NVM_DIR="$HOME/.nvm"
+  # nodejs.org publishes few musl builds; unofficial-builds covers Alpine x64/arm64.
+  if [[ -f /etc/alpine-release ]]; then
+    export NVM_NODEJS_ORG_MIRROR="${NVM_NODEJS_ORG_MIRROR:-https://unofficial-builds.nodejs.org/download/release}"
+  fi
   if [[ ! -s "$NVM_DIR/nvm.sh" ]]; then
     local script
     script="$(mktemp)"
     if ! curl --fail --silent --show-error --location \
-      https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh -o "$script"; then
+      https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh -o "$script"; then
       rm -f "$script"
       log "ERROR: Unable to download nvm installer"
       return 1
@@ -89,6 +93,23 @@ install_optional_ai_tools() {
         log "Claude Code installed; sign in by running: claude"
       else
         log "WARNING: Could not download the Claude Code installer"
+      fi
+      rm -f "$script"
+    fi
+  fi
+
+  if [[ "${INSTALL_OPENCODE:-0}" == 1 ]]; then
+    if has opencode || [[ -x "$HOME/.opencode/bin/opencode" ]]; then
+      log "OpenCode already installed; skipping"
+    else
+      local script
+      script="$(mktemp)"
+      # .zshrc is managed here and already adds ~/.opencode/bin to PATH.
+      if curl --fail --silent --show-error --location https://opencode.ai/install -o "$script" &&
+        bash "$script" --no-modify-path; then
+        log "OpenCode installed; sign in by running: opencode auth login"
+      else
+        log "WARNING: OpenCode installation failed"
       fi
       rm -f "$script"
     fi
