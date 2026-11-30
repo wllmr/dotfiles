@@ -58,6 +58,10 @@ Common setup symlinks `~/.zshrc`, `~/.zsh_aliases`, `~/.vimrc`, `~/.vim/colors/o
 
 The installer can be rerun without duplicating symlinks. SCM Breeze may prompt during its initial installation. Changing the default shell can request your password/sudo access.
 
+## YubiKey support
+
+The base installer includes OpenSSH, GnuPG, pinentry and YubiKey dependencies (YubiKey Manager where available). See [YubiKey setup and recovery](docs/yubikey.md) for hardware access, resident SSH credential recovery, OpenPGP certificate import and opt-in Git signing. No keys are generated automatically.
+
 ## Optional developer tools
 
 Run `bash install-extras.sh` after the base installation. An `fzf` multi-select menu lets you select Docker, Codex CLI, Claude Code, OpenCode, Herdr, and Node.js (nvm) independently with **Tab** and confirm with **Enter** (or **Esc** to skip). With flags (or in non-interactive sessions) no menus are shown, and only the flagged tools are installed.
