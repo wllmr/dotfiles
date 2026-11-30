@@ -13,6 +13,14 @@ if [[ -x /opt/homebrew/bin/brew ]]; then
 elif [[ -x /usr/local/bin/brew ]]; then
   eval "$(/usr/local/bin/brew shellenv)"
 fi
+# Prefer Homebrew OpenSSH, which supports FIDO2 security keys.
+if [[ $OSTYPE == darwin* && -n ${HOMEBREW_PREFIX:-} && -x "$HOMEBREW_PREFIX/opt/openssh/bin/ssh" ]]; then
+  export PATH="$HOMEBREW_PREFIX/opt/openssh/bin:$PATH"
+fi
+# GnuPG pinentry needs the current terminal.
+if [[ -t 0 ]] && (( $+commands[gpg] )); then
+  export GPG_TTY="$(tty)"
+fi
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
 # nvm is a shell function; initialize it for interactive Zsh sessions.
 export NVM_DIR="$HOME/.nvm"
