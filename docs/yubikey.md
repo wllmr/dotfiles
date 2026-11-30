@@ -2,6 +2,27 @@
 
 The base installer installs OpenSSH, GnuPG, pinentry, YubiKey Manager (ykman where packaged), FIDO2 and Linux smart-card dependencies. On macOS open a new Zsh session to prioritize Homebrew OpenSSH. Never commit PINs, private keys, SSH handles or revocation certificates.
 
+## Managed configuration and recovery scripts
+
+Run the base installer, then open a fresh shell. It copies SSH and GnuPG defaults only when the corresponding files do not exist; existing personal configuration is preserved. On macOS new agent configurations select pinentry-mac automatically when available. Run `gpgconf --kill gpg-agent` if an existing agent needs to reload settings.
+
+From the dotfiles checkout:
+
+```bash
+bash scripts/check-yubikey.sh
+bash scripts/check-yubikey.sh --resident # may request FIDO2 PIN
+bash scripts/recover-yubikey.sh ssh
+bash scripts/recover-yubikey.sh gpg --github YOUR_GITHUB_USERNAME --fingerprint YOUR_TRUSTED_FINGERPRINT
+# Or recover from an independent public certificate backup:
+bash scripts/recover-yubikey.sh gpg --file /path/to/public.asc --fingerprint YOUR_TRUSTED_FINGERPRINT
+```
+
+SSH recovery gives each credential a stable fingerprint-based filename and refuses to replace conflicting files. Choose the printed handle that matches the registered SSH key. For new SSH configurations, the installer enables `~/.ssh/config.d/*.conf`; for existing configurations, manually add that Include near the top, outside any Host or Match block, after reviewing precedence. Copy `~/.ssh/config.d/github.conf.example` to `~/.ssh/config.d/github.conf` if absent, then edit IdentityFile to the selected handle. The example is inactive until you enable it. Existing host definitions may take precedence.
+
+OpenPGP recovery checks a trusted full primary fingerprint before importing only the matching public certificate. Obtain the fingerprint from an independent trusted record, not from the same download. Add `--sign` to opt in to global Git signing after a successful test signature. No public certificate is stored in this repository. GitHub is a convenient recovery source if the certificate is registered there; maintain an independent copy too.
+
+The scripts never generate new keys or reset the hardware. Diagnostics show credential identifiers; redact output before sharing.
+
 ## Hardware access
 
 Run `command -v ssh-keygen`, `ssh -V`, `ykman list`, `ykman fido info` and `gpg --card-status`. On macOS SSH should resolve to Homebrew's OpenSSH. On Linux, ensure the distribution's USB/HID udev permissions and PC/SC support are configured; on systemd, if needed, run `sudo systemctl start pcscd.socket` (where available). On Alpine use the distribution's OpenRC service if needed. WSL2 requires USB passthrough (usbipd-win on the Windows host) or a separately configured host agent; Codespaces cannot access a local USB token directly. Do not run SSH or GPG as root to work around permissions.
