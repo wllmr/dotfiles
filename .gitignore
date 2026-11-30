@@ -1,3 +1,15 @@
 .DS_Store
 *.swp
 *.swo
+
+# Never track local credential handles, private keys or GnuPG runtime state.
+**/id_*
+!**/id_*.pub
+**/private-keys-v1.d/
+**/openpgp-revocs.d/
+**/pubring.kbx*
+**/trustdb.gpg
+**/S.gpg-agent*
+**/known_hosts*
+**/agent/
+**/random_seed
