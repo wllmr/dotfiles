@@ -15,9 +15,9 @@ install_packages() {
   # GNU userland avoids BusyBox incompatibilities in nvm and SCM Breeze.
   # shadow supplies usermod; libgcc/libstdc++ are needed by musl Node.js and Claude Code.
   sudo apk add zsh git curl wget less vim ruby ca-certificates fzf build-base ripgrep jq \
-    shadow coreutils findutils grep sed tar xz ncurses libgcc libstdc++
+    shadow coreutils findutils grep sed tar xz ncurses libgcc libstdc++ openssh-client-default gnupg pinentry libfido2
   local pkg
-  for pkg in github-cli eza bat zoxide zsh-completions zsh-autosuggestions zsh-syntax-highlighting fd yq-go; do
+  for pkg in github-cli eza bat zoxide zsh-completions zsh-autosuggestions zsh-syntax-highlighting fd yq-go yubikey-manager pcsc-lite ccid; do
     if [[ -n "$(apk search --exact "$pkg" 2>/dev/null)" ]]; then
       sudo apk add "$pkg"
     else

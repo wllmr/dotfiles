@@ -14,7 +14,7 @@ ensure_homebrew() {
 
 install_packages() {
   ensure_homebrew
-  brew install zsh zsh-completions zsh-autosuggestions zsh-syntax-highlighting gh fzf starship eza bat zoxide wget git vim ruby curl ripgrep fd jq yq
+  brew install zsh zsh-completions zsh-autosuggestions zsh-syntax-highlighting gh fzf starship eza bat zoxide wget git vim ruby curl ripgrep fd jq yq openssh gnupg pinentry-mac ykman libfido2
 }
 
 install_optional_packages() {
