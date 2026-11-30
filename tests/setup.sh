@@ -39,6 +39,8 @@ node_flag_dependencies() {
   parse_install_options --repo-dir='/tmp/projects with spaces' || return 1
   [[ "$SCM_REPO_DIR" == '/tmp/projects with spaces' ]] || return 1
   if parse_install_options --repo-dir=; then return 1; fi
+  parse_install_options --with-opencode --no-opencode --with-opencode || return 1
+  [[ "$INSTALL_OPENCODE:$INSTALL_NODE" == 1:0 ]] || return 1
 }
 
 unique_backups() {
@@ -60,14 +62,16 @@ unique_backups() {
 
 linux_installers() {
   local platform
-  for platform in ubuntu kali arch; do
+  for platform in ubuntu kali arch alpine; do
     (
       source "$DOTFILES_DIR/installers/$platform.sh"
       INSTALL_DOCKER=1
       sudo() { printf '%s\n' "$*" >> "$test_dir/$platform.commands"; }
       apt-cache() { [[ "$2" != fd-find ]]; }
-      has() { [[ "$1" == starship ]]; }
+      apk() { [[ "$3" == fd ]] || printf '%s\n' "$3"; }
+      has() { [[ "$1" == starship || "$1" == sudo ]]; }
       install_go_yq_binary() { :; }
+      install_starship_binary() { :; }
       getent() { printf '%s:x:1000:1000::/home/user:/bin/bash\n' "$(id -un)"; }
       install_packages
       install_optional_packages
@@ -75,12 +79,31 @@ linux_installers() {
       grep -Fq "usermod --shell $(command -v zsh) $(id -un)" "$test_dir/$platform.commands"
     ) || return 1
   done
-  cmp "$test_dir/ubuntu.commands" "$test_dir/kali.commands"
+  cmp "$test_dir/ubuntu.commands" "$test_dir/kali.commands" || return 1
+  grep -Fxq 'apk add less' "$test_dir/alpine.commands" && return 1
+  grep -q '^apk add .* less ' "$test_dir/alpine.commands" || return 1
+  grep -Fxq 'apk add yq-go' "$test_dir/alpine.commands" || return 1
+  ! grep -Fxq 'apk add fd' "$test_dir/alpine.commands"
+}
+
+install_entry_points() {
+  local status=0
+  bash "$DOTFILES_DIR/install.sh" --with-docker >/dev/null || status=$?
+  [[ "$status" == 2 ]] || return 1
+  bash "$DOTFILES_DIR/install-extras.sh" --help | grep -q -- '--with-opencode' || return 1
+  local script output
+  for script in install.sh install-extras.sh; do
+    status=0
+    # macOS sh is Bash: clear its version to exercise the non-Bash guard
+    # without letting this offline test reach a real package installer.
+    output="$(sh -c 'unset BASH_VERSION; . "$1"' guard "$DOTFILES_DIR/$script" 2>&1)" || status=$?
+    [[ "$status" == 1 && "$output" == *'Bash is required'* ]] || return 1
+  done
 }
 
 fzf_menus() {
   # Load the real menus without executing package installation.
-  eval "$(sed -n '/^select_node_package_managers()/,/^source .*developer-tools.sh/p' "$DOTFILES_DIR/install.sh")"
+  eval "$(sed -n '/^select_node_package_managers()/,/^source .*developer-tools.sh/p' "$DOTFILES_DIR/install-extras.sh")"
   INSTALL_NODE=0 INSTALL_PNPM=0
   fzf() {
     local arg
@@ -97,7 +120,7 @@ fzf_menus() {
 }
 
 fzf_menu_errors() {
-  eval "$(sed -n '/^select_node_package_managers()/,/^source .*developer-tools.sh/p' "$DOTFILES_DIR/install.sh")"
+  eval "$(sed -n '/^select_node_package_managers()/,/^source .*developer-tools.sh/p' "$DOTFILES_DIR/install-extras.sh")"
   fzf() { cat >/dev/null; return 2; }
   local menu
   for menu in select_optional_tools select_node_package_managers; do
@@ -152,6 +175,31 @@ repository_index_setup() {
   )
 }
 
+macos_extras_homebrew_path() {
+  local fixture="$test_dir/brew-fallback" platform_source
+  mkdir -p "$fixture/bin"
+  cat > "$fixture/bin/brew" <<'BREW'
+#!/bin/bash
+case "$1" in
+  shellenv) printf 'export PATH="%s:$PATH"\n' "${0%/*}" ;;
+  install) printf '%s\n' "$*" >> "$BREW_TEST_LOG" ;;
+  *) exit 1 ;;
+esac
+BREW
+  chmod +x "$fixture/bin/brew"
+  export BREW_TEST_LOG="$fixture/commands"
+  # Model the standard Homebrew locations without using the installed brew.
+  platform_source="$(< "$DOTFILES_DIR/installers/macos.sh")"
+  platform_source="${platform_source//\/opt\/homebrew\/bin\/brew/$fixture/bin/brew}"
+  platform_source="${platform_source//\/usr\/local\/bin\/brew/$fixture/missing/brew}"
+  eval "$platform_source"
+  export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+  INSTALL_DOCKER=1
+  install_optional_packages || return 1
+  [[ -f "$BREW_TEST_LOG" ]] || return 1
+  [[ "$(< "$BREW_TEST_LOG")" == 'install docker docker-compose colima' ]]
+}
+
 macos_existing_packages() {
   HOME="$test_dir/brew-home" bash -c '
     set -euo pipefail
@@ -204,12 +252,14 @@ existing_node_setup() {
 }
 
 check macos_existing_packages
+check macos_extras_homebrew_path
 check existing_node_setup
 check checkout_migration
 check node_flag_dependencies
 check unique_backups
 check linux_installers
 check fzf_menus
+check install_entry_points
 check fzf_menu_errors
 check repository_index_setup
 exit "$failures"
