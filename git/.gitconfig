@@ -4,3 +4,8 @@
   rebase = true
 [rebase]
   autoStash = true
+
+[gpg]
+  format = openpgp
+# Enable signing and select your fingerprint locally after recovering your key.
+# See docs/yubikey.md; signing stays opt-in on machines without hardware access.
