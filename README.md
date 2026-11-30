@@ -149,11 +149,14 @@ Run regression checks without installing packages or changing personal configura
 
 ```bash
 bash tests/setup.sh
+python3 tests/yubikey.py
 zsh -f tests/shell.zsh
 bash tests/git-tools.sh
 bash tests/node-path.sh
 bash tests/repository-prompt.sh
 ```
+
+The YubiKey regression suite requires Python 3.9+, GnuPG and OpenSSH. It runs the actual installer, recovery and diagnostic scripts in temporary homes, with simulated hardware and downloads. It generates disposable test credentials in temporary storage and removes them afterward; it never contacts a token or the network. See [YubiKey verification](docs/yubikey.md#verification) for the hardware checks.
 
 The Git integration test uses the complete installed SCM Breeze implementation in an isolated home directory; if SCM Breeze is absent, that part reports a skip. It tests `gpsup` against a temporary local bare repository, without pushing to an external remote. No plugin downloads are needed. Linux package-manager calls are simulated in the offline tests; a full Linux installation still needs verification on Linux.
 
