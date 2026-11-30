@@ -175,6 +175,31 @@ repository_index_setup() {
   )
 }
 
+macos_extras_homebrew_path() {
+  local fixture="$test_dir/brew-fallback" platform_source
+  mkdir -p "$fixture/bin"
+  cat > "$fixture/bin/brew" <<'BREW'
+#!/bin/bash
+case "$1" in
+  shellenv) printf 'export PATH="%s:$PATH"\n' "${0%/*}" ;;
+  install) printf '%s\n' "$*" >> "$BREW_TEST_LOG" ;;
+  *) exit 1 ;;
+esac
+BREW
+  chmod +x "$fixture/bin/brew"
+  export BREW_TEST_LOG="$fixture/commands"
+  # Model the standard Homebrew locations without using the installed brew.
+  platform_source="$(< "$DOTFILES_DIR/installers/macos.sh")"
+  platform_source="${platform_source//\/opt\/homebrew\/bin\/brew/$fixture/bin/brew}"
+  platform_source="${platform_source//\/usr\/local\/bin\/brew/$fixture/missing/brew}"
+  eval "$platform_source"
+  export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+  INSTALL_DOCKER=1
+  install_optional_packages || return 1
+  [[ -f "$BREW_TEST_LOG" ]] || return 1
+  [[ "$(< "$BREW_TEST_LOG")" == 'install docker docker-compose colima' ]]
+}
+
 macos_existing_packages() {
   HOME="$test_dir/brew-home" bash -c '
     set -euo pipefail
@@ -227,6 +252,7 @@ existing_node_setup() {
 }
 
 check macos_existing_packages
+check macos_extras_homebrew_path
 check existing_node_setup
 check checkout_migration
 check node_flag_dependencies

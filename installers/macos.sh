@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-install_packages() {
+ensure_homebrew() {
   if ! has brew; then
     if [[ -x /opt/homebrew/bin/brew ]]; then
       eval "$(/opt/homebrew/bin/brew shellenv)"
@@ -10,11 +10,16 @@ install_packages() {
       exit 1
     fi
   fi
+}
+
+install_packages() {
+  ensure_homebrew
   brew install zsh zsh-completions zsh-autosuggestions zsh-syntax-highlighting gh fzf starship eza bat zoxide wget git vim ruby curl ripgrep fd jq yq
 }
 
 install_optional_packages() {
   if [[ "$INSTALL_DOCKER" == 1 ]]; then
+    ensure_homebrew
     brew install docker docker-compose colima
     log "Colima installed. Start the Docker-compatible engine with: colima start"
   fi
