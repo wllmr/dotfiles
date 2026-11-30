@@ -91,9 +91,14 @@ install_entry_points() {
   bash "$DOTFILES_DIR/install.sh" --with-docker >/dev/null || status=$?
   [[ "$status" == 2 ]] || return 1
   bash "$DOTFILES_DIR/install-extras.sh" --help | grep -q -- '--with-opencode' || return 1
-  status=0
-  sh "$DOTFILES_DIR/install.sh" 2>/dev/null || status=$?
-  [[ "$status" == 1 ]]
+  local script output
+  for script in install.sh install-extras.sh; do
+    status=0
+    # macOS sh is Bash: clear its version to exercise the non-Bash guard
+    # without letting this offline test reach a real package installer.
+    output="$(sh -c 'unset BASH_VERSION; . "$1"' guard "$DOTFILES_DIR/$script" 2>&1)" || status=$?
+    [[ "$status" == 1 && "$output" == *'Bash is required'* ]] || return 1
+  done
 }
 
 fzf_menus() {
