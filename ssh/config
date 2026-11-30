@@ -1,0 +1,2 @@
+# Personal host settings are read first; OpenSSH uses first value for most options.
+Include ~/.ssh/config.d/*.conf
