@@ -2,7 +2,7 @@
 # Shared apt-based package setup for Ubuntu and Kali.
 install_packages() {
   sudo apt-get update
-  sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y zsh zsh-autosuggestions zsh-syntax-highlighting git curl wget vim ruby ca-certificates fzf build-essential ripgrep jq
+  sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y zsh zsh-autosuggestions zsh-syntax-highlighting git curl wget less vim ruby ca-certificates fzf build-essential ripgrep jq
   for pkg in gh eza bat zoxide zsh-completions fd-find; do
     if apt-cache show "$pkg" >/dev/null 2>&1; then
       sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "$pkg"
@@ -11,14 +11,7 @@ install_packages() {
     fi
   done
   install_go_yq_binary
-  if ! has starship; then
-    mkdir -p "$HOME/.local/bin"
-    local tmp
-    tmp="$(mktemp)"
-    curl -fsSL https://starship.rs/install.sh -o "$tmp"
-    sh "$tmp" -y -b "$HOME/.local/bin"
-    rm -f "$tmp"
-  fi
+  has starship || install_starship_binary
 }
 
 install_optional_packages() {

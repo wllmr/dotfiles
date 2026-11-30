@@ -1,4 +1,4 @@
-# Portable Zsh settings for Arch Linux, Ubuntu, Kali and macOS.
+# Portable Zsh settings for Alpine, Arch Linux, Ubuntu, Kali and macOS.
 # Swedish regional formats and UTF-8, with English command messages.
 # LC_ALL would override the individual settings, including LC_MESSAGES.
 unset LC_ALL
@@ -13,9 +13,14 @@ if [[ -x /opt/homebrew/bin/brew ]]; then
 elif [[ -x /usr/local/bin/brew ]]; then
   eval "$(/usr/local/bin/brew shellenv)"
 fi
-export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
 # nvm is a shell function; initialize it for interactive Zsh sessions.
 export NVM_DIR="$HOME/.nvm"
+# Alpine (musl): Node binaries come from unofficial-builds; Claude Code uses system ripgrep.
+if [[ -f /etc/alpine-release ]]; then
+  export NVM_NODEJS_ORG_MIRROR="${NVM_NODEJS_ORG_MIRROR:-https://unofficial-builds.nodejs.org/download/release}"
+  export USE_BUILTIN_RIPGREP=0
+fi
 if [[ -s "$NVM_DIR/nvm.sh" ]]; then
   source "$NVM_DIR/nvm.sh" --no-use
   # Homebrew may precede an inherited nvm bin entry. Reset before selecting
@@ -39,6 +44,9 @@ if (( $+commands[brew] || $+functions[brew] )); then
   [[ ! -d "$completion_dir" ]] || fpath=("$completion_dir" $fpath)
   unset completion_dir
 fi
+# Alpine ships zsh-completions as a plugin directory outside the default fpath.
+[[ ! -d /usr/share/zsh/plugins/zsh-completions/src ]] ||
+  fpath=(/usr/share/zsh/plugins/zsh-completions/src $fpath)
 autoload -Uz compinit
 compinit
 zstyle ':completion:*' menu select
