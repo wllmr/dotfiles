@@ -23,6 +23,12 @@ OpenPGP recovery checks a trusted full primary fingerprint before importing only
 
 The scripts never generate new keys or reset the hardware. Diagnostics show credential identifiers; redact output before sharing.
 
+## Verification
+
+Run `python3 tests/yubikey.py` for offline regression checks (Python 3.9+, GnuPG and OpenSSH required). The suite exercises configuration preservation, symlinks, permissions, macOS pinentry selection, multiple resident credential files, conflicting destinations, trusted certificate selection, rejection of malformed input, removal of private material from supplied backups, signing opt-in and diagnostic failures. Real OpenSSH fingerprints and GnuPG certificate imports run against disposable test credentials; USB operations, signatures and downloads are simulated. No keys or PINs are stored in the repository.
+
+Hardware verification is separate: run diagnostics, recover resident SSH credentials into a temporary home, then repeat recovery and check that the files remain unchanged. PIN and touch prompts must be completed locally. For OpenPGP, use a separately trusted fingerprint and public certificate, verify card-backed key references, and make a test signature in an isolated keyring before relying on signing. Never reset the token or create replacement credentials as a recovery test.
+
 ## Hardware access
 
 Run `command -v ssh-keygen`, `ssh -V`, `ykman list`, `ykman fido info` and `gpg --card-status`. On macOS SSH should resolve to Homebrew's OpenSSH. On Linux, ensure the distribution's USB/HID udev permissions and PC/SC support are configured; on systemd, if needed, run `sudo systemctl start pcscd.socket` (where available). On Alpine use the distribution's OpenRC service if needed. WSL2 requires USB passthrough (usbipd-win on the Windows host) or a separately configured host agent; Codespaces cannot access a local USB token directly. Do not run SSH or GPG as root to work around permissions.
