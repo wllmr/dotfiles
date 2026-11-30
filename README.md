@@ -60,7 +60,7 @@ The installer can be rerun without duplicating symlinks. SCM Breeze may prompt d
 
 ## YubiKey support
 
-The base installer includes OpenSSH, GnuPG, pinentry and YubiKey dependencies (YubiKey Manager where available). See [YubiKey setup and recovery](docs/yubikey.md) for hardware access, resident SSH credential recovery, OpenPGP certificate import and opt-in Git signing. No keys are generated automatically.
+The base installer includes OpenSSH, GnuPG, pinentry and YubiKey dependencies (YubiKey Manager where available). See [YubiKey setup and recovery](docs/yubikey.md) for hardware access, resident SSH credential recovery, OpenPGP certificate import and opt-in Git signing. No keys are generated automatically. Existing SSH and GnuPG configuration is preserved; defaults are installed only when absent. From the checkout, run `bash scripts/check-yubikey.sh` for diagnostics or `bash scripts/recover-yubikey.sh ssh` for resident SSH recovery. The guide also covers OpenPGP recovery from GitHub or a separate public certificate backup; no public keys are stored in this repository.
 
 ## Optional developer tools
 
